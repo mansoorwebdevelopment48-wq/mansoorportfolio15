@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nixie Tube Clock</title>
+  <style>
+    body {
+      background: radial-gradient(circle at center, #1b1b1b, #000);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+    }
+
+    .nixie-container {
+      background: #111;
+      border-radius: 1em;
+      padding: 2em;
+      box-shadow:
+        inset 0 0 20px #ff6a00,
+        0 0 50px #ff6a00;
+      border: 2px solid #ff9900;
+      position: relative;
+    }
+
+    .time-display {
+      font-family: 'Courier New', monospace;
+      font-size: 4em;
+      color: #ff6a00;
+      text-shadow:
+        0 0 20px #ff6a00,
+        0 0 40px #ff3300,
+        0 0 80px #ff9900;
+    }
+
+    /* Glow reflection / shadow effect */
+    .shadow::after {
+      content: '';
+      display: block;
+      position: absolute;
+      z-index: -1;
+      opacity: 0.5;
+      left: 0;
+      right: 0;
+      margin: auto;
+      border-radius: 50%;
+      height: 10em;
+      width: 10em;
+      border: 2px solid red;
+      transform: rotateX(70deg);
+      box-shadow:
+        0em 12em 40em var(--_o1, rgba(255, 68, 0, 0.4)),
+        0em 12em 60em var(--_o2, rgba(255, 136, 0, 0.3)),
+        0em 12em 80em var(--_o3, rgba(255, 255, 0, 0.2));
+    }
+  </style>
+</head>
+<body>
+  <div class="nixie-container shadow">
+    <div id="time" class="time-display"></div>
+  </div>
+
+  <script>
+    function updateTime() {
+      const now = new Date();
+      let h = now.getHours();
+      const m = now.getMinutes();
+      const s = now.getSeconds();
+      const session = h >= 12 ? 'PM' : 'AM';
+
+      h = h % 12;
+      h = h ? h : 12;
+
+      const timeStr =
+        `${h.toString().padStart(2, '0')}:` +
+        `${m.toString().padStart(2, '0')}:` +
+        `${s.toString().padStart(2, '0')} ${session}`;
+
+      document.getElementById('time').textContent = timeStr;
+    }
+
+    setInterval(updateTime, 1000);
+    updateTime();
+  </script>
+</body>
+</html>

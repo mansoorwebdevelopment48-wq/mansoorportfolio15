@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ur">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Chhota Car Game</title>
+  <style>
+    :root{--bg:#0b1220;--road:#2b2f36;--lane:#3a3f45;--car:#ff4757;--obs:#ffd166}
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Noto Sans',sans-serif}
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--bg),#071021);color:#eef}
+    .wrap{width:360px;background:rgba(255,255,255,0.03);border-radius:12px;padding:14px;box-shadow:0 8px 30px rgba(2,8,23,0.7)}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+    h1{font-size:16px;margin:0}
+    .hud{display:flex;gap:8px;align-items:center}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.12);padding:6px 10px;border-radius:8px;color:inherit;cursor:pointer}
+    canvas{display:block;background:linear-gradient(#4a4f58,#34383d);border-radius:8px;width:100%;height:auto}
+    .info{margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+    .controls{display:flex;gap:8px}
+    .control-btn{user-select:none;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02)}
+    .tiny{font-size:12px;color:#cfe}
+    .center{display:flex;flex-direction:column;align-items:center}
+    .overlay{position:relative}
+    .message{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+    .panel{pointer-events:auto;background:rgba(0,0,0,0.65);padding:12px;border-radius:10px;text-align:center}
+    .large{font-size:20px;margin:6px 0}
+    .score{font-weight:700}
+    footer{margin-top:8px;font-size:12px;color:#bcd}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Chhota Car Game</h1>
+      <div class="hud">
+        <button id="startBtn" class="btn">Start</button>
+        <button id="restartBtn" class="btn">Restart</button>
+      </div>
+    </header>
+
+    <div class="overlay">
+      <canvas id="game" width="360" height="600"></canvas>
+      <div id="ui" class="message">
+        <div class="panel" id="panel">
+          <div class="large">Arrows ya A / D se car chalain</div>
+          <div class="tiny">Touch screen? Neeche left/right dabayen</div>
+          <div style="margin-top:8px">Score: <span id="best">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info">
+      <div>Score: <span id="score">0</span></div>
+      <div class="controls">
+        <div id="left" class="control-btn">◀</div>
+        <div id="right" class="control-btn">▶</div>
+      </div>
+    </div>
+
+    <footer>Goal: Obstacles se bach kar jitna ho sake dur tak jao.</footer>
+  </div>
+
+  <script>
+    // Simple car dodging game
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const W = canvas.width, H = canvas.height;
+
+    // Player
+    const player = {w:40,h:70,x:W/2-20,y:H-100,spd:6,dir:0};
+
+    // Obstacles array
+    let obstacles = [];
+    let frame = 0;
+    let score = 0;
+    let best = Number(localStorage.getItem('car_best')||0);
+    document.getElementById('best').textContent = best;
+    let running = false;
+    let gameOver = false;
+    let spawnRate = 90; // frames between spawns
+    let speedMultiplier = 1;
+
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const scoreEl = document.getElementById('score');
+    const ui = document.getElementById('ui');
+    const panel = document.getElementById('panel');
+
+    function reset(){
+      obstacles = [];
+      frame = 0;score = 0;player.x = W/2 - player.w/2;player.dir=0;spawnRate=90;speedMultiplier=1;gameOver=false;
+      scoreEl.textContent = score;
+    }
+
+    function start(){ running = true; ui.style.display='none'; reset(); loop(); }
+    function end(){ running=false; gameOver=true; ui.style.display='flex'; panel.innerHTML = ` <div class="large">Game Over</div> <div class="score">Score: ${score}</div> <div style="margin-top:6px">Best: ${best}</div> `; if(score>best){ best=score; localStorage.setItem('car_best',best); document.getElementById('best').textContent=best;} }
+
+    startBtn.addEventListener('click',()=>{ start(); });
+    restartBtn.addEventListener('click',()=>{ reset(); if(!running){ start(); }});
+
+    // Controls
+    const keys = {};
+    window.addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; if(e.key===' '){ if(!running) start(); } });
+    window.addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
+
+    document.getElementById('left').addEventListener('touchstart',e=>{ e.preventDefault(); keys['arrowleft']=true; });
+    document.getElementById('left').addEventListener('touchend',e=>{ e.preventDefault(); keys['arrowleft']=false; });
+    document.getElementById('right').addEventListener('touchstart',e=>{ e.preventDefault(); keys['arrowright']=true; });
+    document.getElementById('right').addEventListener('touchend',e=>{ e.preventDefault(); keys['arrowright']=false; });
+
+    function spawnObstacle(){
+      const lanePadding = 30;
+      const minW = 40, maxW = 120;
+      const w = Math.floor(Math.random()*(maxW-minW))+minW;
+      const x = Math.floor(Math.random()*(W-w- lanePadding*2))+lanePadding;
+      obstacles.push({x:x,y:-100,w:w,h:30,spd:2 + Math.random()*2});
+    }
+
+    function rectsCollide(a,b){
+      return !(a.x+a.w < b.x || a.x > b.x+b.w || a.y+a.h < b.y || a.y > b.y+b.h);
+    }
+
+    function loop(){
+      if(!running) return;
+      frame++;
+      // update
+      if(keys['arrowleft']||keys['a']) player.dir = -1; else if(keys['arrowright']||keys['d']) player.dir = 1; else player.dir = 0;
+      player.x += player.dir * player.spd;
+      // constrain
+      if(player.x < 12) player.x = 12;
+      if(player.x + player.w > W-12) player.x = W-12-player.w;
+
+      // spawn logic
+      if(frame % Math.max(20, Math.floor(spawnRate / speedMultiplier)) === 0){ spawnObstacle(); }
+
+      // move obstacles
+      for(let i=obstacles.length-1;i>=0;i--){
+        const o = obstacles[i];
+        o.y += (o.spd + speedMultiplier*0.6);
+        // collision with player
+        if(rectsCollide(o, {x:player.x,y:player.y,w:player.w,h:player.h} )){ end(); return; }
+        if(o.y > H + 50){ obstacles.splice(i,1); score++; scoreEl.textContent = score; if(score % 5 === 0) speedMultiplier += 0.25; }
+      }
+
+      // draw
+      draw();
+
+      // loop next frame
+      requestAnimationFrame(loop);
+    }
+
+    function draw(){
+      // clear
+      ctx.clearRect(0,0,W,H);
+
+      // draw road background
+      ctx.fillStyle = '#1f2226';
+      ctx.fillRect(0,0,W,H);
+
+      // road borders
+      ctx.fillStyle = '#111317';
+      ctx.fillRect(28,0,W-56,H);
+
+      // lane stripes
+      ctx.strokeStyle = '#9aa0a6';
+      ctx.lineWidth = 6;
+      ctx.setLineDash([20,18]);
+      ctx.beginPath();
+      ctx.moveTo(W/2,0);
+      ctx.lineTo(W/2,H);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // player (simple car)
+      // shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(player.x+6, player.y+player.h-6, player.w-4, 6);
+      // body
+      ctx.fillStyle = '#ff4757';
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+      // windows
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(player.x+8, player.y+10, player.w-16, 24);
+
+      // obstacles
+      for(const o of obstacles){
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        // hazard stripes
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.fillRect(o.x+6, o.y+6, Math.max(4, o.w-12), 6);
+      }
+
+      // score top-left in canvas
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = '18px system-ui';
+      ctx.fillText('Score: ' + score, 18, 28);
+    }
+
+    // initial draw
+    draw();
+
+    // show instructions overlay until start
+    ui.style.display = 'flex';
+
+    // allow click overlay to start
+    ui.addEventListener('click', ()=>{ if(!running){ start(); }});
+
+    // keyboard cheat: R to restart
+    window.addEventListener('keydown', e=>{ if(e.key.toLowerCase()==='r'){ reset(); if(!running) start(); } });
+  </script>
+</body>
+</html>

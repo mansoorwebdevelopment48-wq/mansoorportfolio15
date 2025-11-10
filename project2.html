@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mouse Follower (centipede)</title>
+<style>
+  html,body{height:100%;margin:0;background:#0b0b0b;overflow:hidden;font-family:monospace}
+  canvas{display:block}
+  /* small control UI */
+  .ui{
+    position:fixed;left:12px;top:12px;color:#ddd;font-size:13px;
+    background:rgba(0,0,0,0.35);padding:8px;border-radius:8px;
+    backdrop-filter: blur(3px);
+  }
+  .ui input{vertical-align:middle}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="ui">
+  Segments: <input id="segCount" type="number" value="24" min="3" max="200" style="width:60px">
+  Size: <input id="size" type="number" value="18" min="4" max="60" style="width:60px">
+  <button id="reset">Reset</button>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const DPR = Math.max(1, window.devicePixelRatio || 1);
+
+  function resize(){
+    canvas.width = innerWidth * DPR;
+    canvas.height = innerHeight * DPR;
+    canvas.style.width = innerWidth + 'px';
+    canvas.style.height = innerHeight + 'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  // mouse / touch
+  const mouse = { x: innerWidth/2, y: innerHeight/2, down: false };
+  addEventListener('pointermove', e => {
+    mouse.x = e.clientX; mouse.y = e.clientY;
+  });
+  addEventListener('pointerdown', e => mouse.down = true);
+  addEventListener('pointerup', e => mouse.down = false);
+
+  class Segment {
+    constructor(parent, size, index){
+      this.parent = parent || null;
+      // initial position
+      if(parent){
+        this.x = parent.x - size;
+        this.y = parent.y;
+      } else {
+        this.x = mouse.x;
+        this.y = mouse.y;
+      }
+      this.size = size;
+      this.absAngle = 0;
+      this.relAngle = 0;
+      this.children = [];
+      this.index = index || 0;
+    }
+
+    // point this segment at its parent at distance = this.size
+    follow(iter){
+      const px = this.parent ? this.parent.x : mouse.x;
+      const py = this.parent ? this.parent.y : mouse.y;
+
+      // distance between us and parent
+      const dx = this.x - px;
+      const dy = this.y - py;
+      // dist = sqrt(dx^2 + dy^2)
+      const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+
+      // move to be exactly 'size' away from parent
+      this.x = px + this.size * (dx / dist);
+      this.y = py + this.size * (dy / dist);
+
+      this.absAngle = Math.atan2(this.y - py, this.x - px);
+      this.relAngle = this.absAngle - (this.parent ? this.parent.absAngle : 0);
+
+      // normalize relAngle to -PI..PI
+      while(this.relAngle <= -Math.PI) this.relAngle += Math.PI*2;
+      while(this.relAngle > Math.PI) this.relAngle -= Math.PI*2;
+
+      // update children if requested
+      if(iter){
+        for(let i=0;i<this.children.length;i++){
+          this.children[i].follow(true);
+        }
+      }
+    }
+
+    updateRelative(drawFlag){
+      // draw is done by separate method
+      if(drawFlag) this.draw();
+    }
+
+    draw(){
+      // draw spine / ring for visual structure
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      // rotate to face parent
+      ctx.rotate(this.absAngle + Math.PI); // add PI so rings face outward
+      // draw rib / arc
+      const r = this.size * 0.6;
+      ctx.beginPath();
+      // draw small semi-ellipse to represent rib
+      ctx.ellipse(0, 0, r, this.size*0.7, 0, Math.PI*0.25, Math.PI*1.75);
+      ctx.lineWidth = Math.max(1, this.size*0.09);
+      ctx.strokeStyle = 'rgba(220,220,220,0.95)';
+      ctx.stroke();
+
+      // draw middle spine mark
+      ctx.beginPath();
+      ctx.moveTo(-this.size*0.4,0);
+      ctx.lineTo(this.size*0.4,0);
+      ctx.lineWidth = Math.max(1, this.size*0.04);
+      ctx.strokeStyle = 'rgba(180,180,180,0.6)';
+      ctx.stroke();
+
+      // draw legs: alternate sides and angle based on index
+      const legLen = this.size * 1.2;
+      const legAngleOff = 0.9 + (Math.sin(this.index*0.6 + performance.now()/300)*0.2);
+      // left leg
+      ctx.beginPath();
+      ctx.moveTo(-this.size*0.2, 0);
+      ctx.lineTo(-this.size*0.2 - Math.cos(legAngleOff)*legLen, Math.sin(legAngleOff)*legLen);
+      ctx.lineWidth = Math.max(1, this.size*0.06);
+      ctx.strokeStyle = 'rgba(200,200,200,0.7)';
+      ctx.stroke();
+
+      // right leg (mirror)
+      ctx.beginPath();
+      ctx.moveTo(this.size*0.2, 0);
+      ctx.lineTo(this.size*0.2 + Math.cos(legAngleOff)*legLen, Math.sin(legAngleOff)*legLen);
+      ctx.lineWidth = Math.max(1, this.size*0.06);
+      ctx.strokeStyle = 'rgba(200,200,200,0.7)';
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  // build chain
+  let segments = [];
+  function buildChain(count, size){
+    segments = [];
+    // head (parent = null)
+    const head = new Segment(null, size, 0);
+    head.x = mouse.x; head.y = mouse.y;
+    segments.push(head);
+    for(let i=1;i<count;i++){
+      const seg = new Segment(segments[i-1], size, i);
+      segments[i-1].children.push(seg);
+      segments.push(seg);
+    }
+    return segments;
+  }
+
+  // initial
+  const segInput = document.getElementById('segCount');
+  const sizeInput = document.getElementById('size');
+  const resetBtn = document.getElementById('reset');
+
+  let segCount = parseInt(segInput.value,10);
+  let segSize = parseInt(sizeInput.value,10);
+  buildChain(segCount, segSize);
+
+  resetBtn.addEventListener('click', () => {
+    segCount = Math.max(3, Math.min(200, parseInt(segInput.value,10) || 24));
+    segSize = Math.max(4, Math.min(80, parseInt(sizeInput.value,10) || 18));
+    buildChain(segCount, segSize);
+  });
+
+  // animation
+  function animate(t){
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+
+    // Draw faint play-triangle in center like image? (not necessary)
+    // Move head toward mouse with some easing for smoother motion
+    const head = segments[0];
+    // If mouse button down then head snaps faster
+    const speed = mouse.down ? 0.95 : 0.88;
+    head.x += (mouse.x - head.x) * (1 - speed);
+    head.y += (mouse.y - head.y) * (1 - speed);
+    // compute absAngle for head relative to mouse (pointing to mouse)
+    head.absAngle = Math.atan2(head.y - mouse.y, head.x - mouse.x);
+
+    // first, draw connecting lines (backbone)
+    // Call follow on children of head
+    for(let i=1;i<segments.length;i++){
+      segments[i].follow(false);
+    }
+    // Optionally propagate again with iteration to get final alignment
+    // Now draw from tail to head so legs overlay nicely
+    for(let i=segments.length-1;i>=0;i--){
+      segments[i].draw();
+    }
+
+    // smaller overlay: draw thin spine line connecting centers
+    ctx.beginPath();
+    for(let i=0;i<segments.length;i++){
+      const p = segments[i];
+      if(i===0) ctx.moveTo(p.x,p.y);
+      else ctx.lineTo(p.x,p.y);
+    }
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(160,160,160,0.25)';
+    ctx.stroke();
+
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+
+  // allow dynamic changes while running
+  segInput.addEventListener('change', () => { segCount = parseInt(segInput.value,10) || segCount; buildChain(segCount, segSize); });
+  sizeInput.addEventListener('change', () => { segSize = parseInt(sizeInput.value,10) || segSize; buildChain(segCount, segSize); });
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="ur">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Timer — Stopwatch & Countdown</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent:#6ee7b7;
+      --muted:#9aa4b2;
+      --glass: rgba(255,255,255,0.03);
+      --radius:18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071021 0%, #0f1724 100%);color:#e6eef6}
+    .wrap{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:28px;
+      gap:20px;
+    }
+    .card{
+      width:100%;
+      max-width:820px;
+      background:linear-gradient(180deg,var(--card), rgba(9,13,20,0.7));
+      border-radius:var(--radius);
+      padding:22px;
+      box-shadow: 0 10px 30px rgba(2,6,12,0.6);
+      display:grid;
+      grid-template-columns: 1fr 320px;
+      gap:18px;
+    }
+    @media (max-width:880px){ .card{ grid-template-columns: 1fr; } }
+    .display{
+      padding:18px;
+      background:var(--glass);
+      border-radius:12px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      align-items:center;
+      justify-content:center;
+    }
+    .time{
+      font-size: clamp(26px, 6vw, 56px);
+      font-weight:700;
+      letter-spacing:1px;
+      font-variant-numeric:tabular-nums;
+    }
+    .mode-switch{
+      display:flex;
+      gap:8px;
+      background:transparent;
+      border-radius:12px;
+      padding:6px;
+      align-items:center;
+    }
+    .mode-switch button{
+      background:transparent;
+      border:1px solid transparent;
+      color:var(--muted);
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+    }
+    .mode-switch button.active{
+      background:linear-gradient(90deg, rgba(110,231,183,0.12), rgba(102,126,234,0.06));
+      color:var(--accent);
+      border-color: rgba(110,231,183,0.15);
+      box-shadow: 0 6px 18px rgba(25,50,40,0.12) inset;
+    }
+
+    .controls{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+    .btn{
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.06);
+      padding:10px 14px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:700;
+      min-width:96px;
+    }
+    .btn.primary{
+      background:linear-gradient(90deg,var(--accent), #8ec5ff);
+      color:#04221a;
+      border:none;
+      box-shadow: 0 8px 20px rgba(110,231,183,0.12);
+    }
+    .btn.warn{ background:transparent; color:#fca5a5; border:1px solid rgba(252,165,165,0.12) }
+    .small{ padding:8px 10px; min-width:72px; font-weight:600 }
+
+    .side{
+      padding:14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:12px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      align-items:stretch;
+    }
+    label{ font-size:13px; color:var(--muted); display:block; margin-bottom:6px }
+    .input-row{ display:flex; gap:8px; align-items:center }
+    .num{ flex:1; padding:8px 10px; border-radius:10px; border:none; background:rgba(255,255,255,0.03); color:inherit; font-weight:700; font-size:16px; text-align:center }
+    .hint{ font-size:12px; color:var(--muted) }
+
+    .laps{
+      max-height:240px;
+      overflow:auto;
+      padding:8px;
+      background:rgba(255,255,255,0.02);
+      border-radius:10px;
+      font-family:monospace;
+      font-size:14px;
+    }
+    .lap{ padding:8px 10px; display:flex; justify-content:space-between; border-bottom:1px dashed rgba(255,255,255,0.02) }
+    .empty{ color:var(--muted); text-align:center; padding:18px }
+
+    .footer{
+      margin-top:10px;
+      font-size:12px;
+      color:var(--muted);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+
+    .mode-label{ font-size:13px; color:var(--muted); font-weight:700 }
+    .status-dot{
+      width:10px;height:10px;border-radius:50%;
+      background:transparent;border:2px solid rgba(255,255,255,0.06)
+    }
+    .status-dot.running{ background:var(--accent); box-shadow:0 6px 16px rgba(110,231,183,0.12) }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="application" aria-label="Timer card">
+      <div class="display" id="displayArea">
+        <div style="width:100%;display:flex;justify-content:space-between;align-items:center">
+          <div class="mode-switch" role="tablist">
+            <button id="modeStopwatch" class="active" role="tab" aria-selected="true">Stopwatch</button>
+            <button id="modeCountdown" role="tab" aria-selected="false">Countdown</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="mode-label" id="modeLabel">Stopwatch</div>
+            <div class="status-dot" id="statusDot" title="status"></div>
+          </div>
+        </div>
+
+        <div class="time" id="time">00:00:00.00</div>
+
+        <div class="controls" role="toolbar" aria-label="Timer controls">
+          <button class="btn primary" id="startBtn">Start</button>
+          <button class="btn" id="pauseBtn">Pause</button>
+          <button class="btn warn" id="resetBtn">Reset</button>
+          <button class="btn" id="lapBtn">Lap</button>
+        </div>
+
+        <div class="footer">
+          <div class="hint" id="infoHint">Accurate to centiseconds.</div>
+          <div class="hint" id="lapCount">Laps: 0</div>
+        </div>
+      </div>
+
+      <aside class="side" aria-label="Settings & laps">
+        <div>
+          <label>Countdown time (MM:SS)</label>
+          <div class="input-row">
+            <input class="num" type="number" id="inputMin" min="0" max="999" placeholder="MM" aria-label="minutes">
+            <input class="num" type="number" id="inputSec" min="0" max="59" placeholder="SS" aria-label="seconds">
+            <button class="btn small" id="applyCountdown">Apply</button>
+          </div>
+          <div class="hint">Switch to <strong>Countdown</strong> mode then Start. You can set minutes and seconds.</div>
+        </div>
+
+        <div>
+          <label>Saved laps</label>
+          <div class="laps" id="lapsBox">
+            <div class="empty">Koi laps nahin — first lap record karain.</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn small" id="exportBtn">Export</button>
+          <button class="btn small" id="clearLapsBtn">Clear Laps</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+<script>
+/*
+  Timer logic: supports two modes:
+  - stopwatch: counts up, supports laps
+  - countdown: counts down from set time, stops when reaches 0
+  Accuracy: uses timestamps (performance.now fallback) and calculates elapsed ms.
+*/
+
+(function(){
+  const $ = sel => document.querySelector(sel);
+  const timeEl = $('#time');
+  const startBtn = $('#startBtn');
+  const pauseBtn = $('#pauseBtn');
+  const resetBtn = $('#resetBtn');
+  const lapBtn = $('#lapBtn');
+  const modeStopwatch = $('#modeStopwatch');
+  const modeCountdown = $('#modeCountdown');
+  const modeLabel = $('#modeLabel');
+  const statusDot = $('#statusDot');
+  const inputMin = $('#inputMin');
+  const inputSec = $('#inputSec');
+  const applyCountdown = $('#applyCountdown');
+  const lapsBox = $('#lapsBox');
+  const lapCount = $('#lapCount');
+  const exportBtn = $('#exportBtn');
+  const clearLapsBtn = $('#clearLapsBtn');
+  const infoHint = $('#infoHint');
+
+  let mode = 'stopwatch'; // or 'countdown'
+  let running = false;
+  let timerId = null;
+
+  // Time state (ms)
+  let startTime = 0;     // timestamp when started
+  let pausedAt = 0;      // accumulated elapsed before pause (ms)
+  let elapsed = 0;       // computed elapsed (ms)
+  let countdownTarget = 0; // for countdown: remaining ms
+
+  let laps = [];
+
+  // helpers
+  const now = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+
+  function msToParts(ms){
+    // returns {h,m,s,cs} cs = centiseconds
+    if(ms < 0) ms = 0;
+    const totalCs = Math.floor(ms / 10);
+    const cs = totalCs % 100;
+    const totalSec = Math.floor(totalCs / 100);
+    const s = totalSec % 60;
+    const totalMin = Math.floor(totalSec / 60);
+    const m = totalMin % 60;
+    const h = Math.floor(totalMin / 60);
+    return {h,m,s,cs};
+  }
+
+  function formatTime(ms){
+    const p = msToParts(ms);
+    const hh = String(p.h).padStart(2,'0');
+    const mm = String(p.m).padStart(2,'0');
+    const ss = String(p.s).padStart(2,'0');
+    const cs = String(p.cs).padStart(2,'0');
+    return `${hh}:${mm}:${ss}.${cs}`;
+  }
+
+  function updateDisplay(){
+    if(mode === 'stopwatch'){
+      elapsed = pausedAt + (running ? (now() - startTime) : 0);
+      timeEl.textContent = formatTime(elapsed);
+    } else {
+      // countdown
+      const remaining = countdownTarget - (running ? (now() - startTime) : 0);
+      timeEl.textContent = formatTime(remaining);
+      if(remaining <= 0){
+        stopTimer();
+        timeEl.textContent = formatTime(0);
+        infoHint.textContent = 'Countdown complete!';
+        // small flash
+        statusDot.classList.remove('running');
+        statusDot.style.boxShadow = '0 0 18px rgba(255,100,100,0.14)';
+        setTimeout(()=> statusDot.style.boxShadow = '', 900);
+      }
+    }
+  }
+
+  function tick(){
+    updateDisplay();
+    if(running) timerId = requestAnimationFrame(tick);
+  }
+
+  function startTimer(){
+    if(running) return;
+    running = true;
+    statusDot.classList.add('running');
+    infoHint.textContent = mode === 'stopwatch' ? 'Running...' : 'Countdown running...';
+
+    startTime = now();
+    // For countdown, startTime is baseline; countdownTarget already set as remaining ms
+    if(mode === 'countdown'){
+      // countdownTarget currently holds remaining ms; we will treat startTime as "zero" and compute remaining = countdownTarget - (now - startTime)
+    } else {
+      // stopwatch: pausedAt stores accumulated elapsed before this start, startTime is now
+    }
+    timerId = requestAnimationFrame(tick);
+  }
+
+  function stopTimer(){
+    if(!running) return;
+    running = false;
+    statusDot.classList.remove('running');
+    infoHint.textContent = 'Paused';
+    // update pausedAt or countdownTarget
+    if(mode === 'stopwatch'){
+      pausedAt += (now() - startTime);
+    } else {
+      // update countdownTarget to remaining
+      countdownTarget = Math.max(0, countdownTarget - (now() - startTime));
+    }
+    if(timerId){ cancelAnimationFrame(timerId); timerId = null; }
+  }
+
+  function resetTimer(){
+    running = false;
+    if(timerId){ cancelAnimationFrame(timerId); timerId = null; }
+    statusDot.classList.remove('running');
+    infoHint.textContent = 'Reset';
+    startTime = 0;
+    pausedAt = 0;
+    elapsed = 0;
+    if(mode === 'stopwatch'){
+      timeEl.textContent = formatTime(0);
+    } else {
+      // reset countdown to whatever user last applied; if none, zero
+      timeEl.textContent = formatTime(countdownTarget || 0);
+    }
+  }
+
+  // Laps
+  function recordLap(){
+    if(mode !== 'stopwatch') return;
+    const current = pausedAt + (running ? (now() - startTime) : 0);
+    const lapTime = current;
+    laps.unshift({time: lapTime, at: new Date()});
+    renderLaps();
+  }
+
+  function renderLaps(){
+    lapCount.textContent = `Laps: ${laps.length}`;
+    if(laps.length===0){
+      lapsBox.innerHTML = `<div class="empty">Koi laps nahin — first lap record karain.</div>`;
+      return;
+    }
+    lapsBox.innerHTML = '';
+    laps.forEach((l,i) => {
+      const div = document.createElement('div');
+      div.className = 'lap';
+      const idx = document.createElement('div');
+      idx.textContent = `#${laps.length - i}`; // numbering oldest->newest
+      const t = document.createElement('div');
+      t.textContent = formatTime(l.time);
+      div.appendChild(idx);
+      div.appendChild(t);
+      lapsBox.appendChild(div);
+    });
+  }
+
+  // Mode switching
+  function setMode(m){
+    mode = m;
+    if(mode === 'stopwatch'){
+      modeStopwatch.classList.add('active'); modeStopwatch.setAttribute('aria-selected','true');
+      modeCountdown.classList.remove('active'); modeCountdown.setAttribute('aria-selected','false');
+      modeLabel.textContent = 'Stopwatch';
+      infoHint.textContent = 'Stopwatch ready';
+      // show current elapsed
+      timeEl.textContent = formatTime(pausedAt || 0);
+    } else {
+      modeStopwatch.classList.remove('active'); modeStopwatch.setAttribute('aria-selected','false');
+      modeCountdown.classList.add('active'); modeCountdown.setAttribute('aria-selected','true');
+      modeLabel.textContent = 'Countdown';
+      infoHint.textContent = 'Countdown ready';
+      // show countdownTarget
+      timeEl.textContent = formatTime(countdownTarget || 0);
+    }
+    resetTimer();
+  }
+
+  // Apply countdown input
+  function applyCountdownValue(){
+    const min = Math.max(0, parseInt(inputMin.value || 0, 10));
+    let sec = Math.max(0, parseInt(inputSec.value || 0, 10));
+    if(Number.isNaN(min) || Number.isNaN(sec)) return;
+    sec = Math.min(59, sec);
+    const totalMs = ((min * 60) + sec) * 1000;
+    countdownTarget = totalMs;
+    if(mode === 'countdown') timeEl.textContent = formatTime(countdownTarget);
+    infoHint.textContent = `Countdown set to ${min}m ${sec}s`;
+  }
+
+  // exports laps as text file
+  function exportLaps(){
+    if(laps.length===0){
+      alert('Koi laps nahin export karne ke liye.');
+      return;
+    }
+    const lines = laps.map((l,i)=> `${i+1}\t${formatTime(l.time)}\t${l.at.toLocaleString()}`);
+    const blob = new Blob([lines.join('\n')], {type:'text/plain;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `laps_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // clear laps
+  function clearLaps(){
+    if(!confirm('Kya aap sach mein sab laps clear karna chahte hain?')) return;
+    laps = [];
+    renderLaps();
+  }
+
+  // Events
+  startBtn.addEventListener('click', ()=> {
+    // If countdown mode and countdownTarget 0, ignore
+    if(mode === 'countdown' && (!countdownTarget || countdownTarget <= 0)){
+      alert('Please set a countdown time first (MM:SS).');
+      return;
+    }
+    if(!running){
+      // For countdown: startTime becomes now and we treat countdownTarget as remaining at start
+      if(mode === 'countdown'){
+        startTime = now();
+        // countdownTarget already holds remaining at start (ms)
+      } else {
+        // stopwatch: startTime = now
+        startTime = now();
+      }
+      startTimer();
+    }
+  });
+
+  pauseBtn.addEventListener('click', ()=> {
+    stopTimer();
+  });
+
+  resetBtn.addEventListener('click', ()=> {
+    if(!confirm('Reset karna hai?')) return;
+    // For countdown: we keep the last applied countdownTarget as baseline if user set input; but here we'll reset to full set value or zero
+    if(mode === 'countdown'){
+      // do nothing special - keep countdownTarget as baseline; just stop and show it
+    } else {
+      pausedAt = 0;
+    }
+    resetTimer();
+  });
+
+  lapBtn.addEventListener('click', ()=> {
+    if(mode !== 'stopwatch') {
+      alert('Laps sirf Stopwatch mode mein available hain.');
+      return;
+    }
+    if(!running && pausedAt===0){
+      alert('Start kar ke lap record karein.');
+      return;
+    }
+    recordLap();
+  });
+
+  modeStopwatch.addEventListener('click', ()=> setMode('stopwatch'));
+  modeCountdown.addEventListener('click', ()=> setMode('countdown'));
+  applyCountdown.addEventListener('click', applyCountdownValue);
+  exportBtn.addEventListener('click', exportLaps);
+  clearLapsBtn.addEventListener('click', clearLaps);
+
+  // initialize
+  setMode('stopwatch');
+  renderLaps();
+
+  // keyboard shortcuts
+  window.addEventListener('keydown', (e)=>{
+    if(e.code === 'Space'){ e.preventDefault(); if(running) stopTimer(); else startTimer(); }
+    if(e.key === 'l' || e.key === 'L') recordLap();
+    if(e.key === 'r' || e.key === 'R') resetTimer();
+  });
+
+  // try to update display regularly even when paused (for cleanliness)
+  setInterval(()=> {
+    if(!running) updateDisplay();
+  }, 250);
+
+})();
+</script>
+</body>
+</html>

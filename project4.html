@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Typing Game</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body, html {
+    width: 100%;
+    height: 100%;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to bottom, #87ceeb, #ffffff);
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .game-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  #game-area {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .cloud {
+    position: absolute;
+    padding: 12px 25px;
+    background: #fff;
+    border-radius: 50px;
+    box-shadow: 2px 2px 8px rgba(0,0,0,0.2);
+    font-weight: bold;
+    color: #555;
+    user-select: none;
+    font-size: 18px;
+  }
+
+  #input-field {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 300px;
+    padding: 10px;
+    border-radius: 5px;
+    border: 2px solid #87ceeb;
+    font-size: 16px;
+    z-index: 10;
+  }
+
+  .score-board {
+    position: fixed;
+    top: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 20px;
+    z-index: 10;
+    color: #333;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+<div class="game-container">
+  <div id="game-area"></div>
+  <input type="text" id="input-field" placeholder="Type the word here..." autofocus>
+  <div class="score-board">
+    Score: <span id="score">0</span> | Lives: <span id="lives">5</span>
+  </div>
+</div>
+
+<script>
+const gameArea = document.getElementById('game-area');
+const inputField = document.getElementById('input-field');
+const scoreDisplay = document.getElementById('score');
+const livesDisplay = document.getElementById('lives');
+
+let score = 0;
+let lives = 5;
+const clouds = [];
+const words = ["cloud", "sky", "rain", "storm", "sun", "wind", "snow", "thunder", "lightning", "rainbow",
+               "blue", "white", "puffy", "drizzle", "breeze", "mist", "stormy", "rainy", "sunny", "windy"];
+
+function createCloud() {
+    const cloud = document.createElement('div');
+    cloud.classList.add('cloud');
+    const word = words[Math.floor(Math.random() * words.length)];
+    cloud.innerText = word;
+    cloud.style.left = Math.random() * (window.innerWidth - 100) + "px";
+    cloud.style.top = "-50px";
+    gameArea.appendChild(cloud);
+    clouds.push({ element: cloud, word: word, y: 0, speed: 0.5 + Math.random() * 0.5 }); // slow speed
+}
+
+function updateClouds() {
+    for (let i = clouds.length - 1; i >= 0; i--) {
+        clouds[i].y += clouds[i].speed;
+        clouds[i].element.style.top = clouds[i].y + "px";
+
+        if (clouds[i].y > window.innerHeight - 30) {
+            gameArea.removeChild(clouds[i].element);
+            clouds.splice(i, 1);
+            lives--;
+            livesDisplay.innerText = lives;
+            if (lives <= 0) {
+                alert("Game Over! Your Score: " + score);
+                resetGame();
+            }
+        }
+    }
+    requestAnimationFrame(updateClouds);
+}
+
+function resetGame() {
+    score = 0;
+    lives = 5;
+    scoreDisplay.innerText = score;
+    livesDisplay.innerText = lives;
+    clouds.forEach(c => gameArea.removeChild(c.element));
+    clouds.length = 0;
+}
+
+inputField.addEventListener('input', () => {
+    const typed = inputField.value.trim();
+    for (let i = clouds.length - 1; i >= 0; i--) {
+        if (clouds[i].word === typed) {
+            score++;
+            scoreDisplay.innerText = score;
+            gameArea.removeChild(clouds[i].element);
+            clouds.splice(i, 1);
+            inputField.value = '';
+        }
+    }
+});
+
+// Start game
+setInterval(createCloud, 2500); // slower cloud spawn
+updateClouds();
+</script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mansoor Jamali - Web Developer Portfolio</title>
+
+    <!-- CSS Styling -->
+    <style>
+        /* General Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f7f7f7;
+            color: #333;
+        }
+
+        /* Header Section */
+        header {
+            background: linear-gradient(135deg, #4CAF50, #81C784);
+            color: white;
+            text-align: center;
+            padding: 50px 20px;
+            border-bottom: 5px solid #388E3C;
+        }
+
+        header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.2rem;
+            margin-top: 10px;
+        }
+
+        /* Profile Section */
+        .profile {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: -40px;
+            text-align: center;
+            position: relative;
+        }
+
+        .profile img {
+            border-radius: 50%;
+            width: 180px;
+            height: 180px;
+            object-fit: cover;
+            border: 5px solid #388E3C;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .profile h2 {
+            font-size: 2rem;
+            color: #333;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        /* About Me Section */
+        section.about {
+            background-color: white;
+            padding: 50px;
+            margin-top: 30px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        section.about:hover {
+            transform: scale(1.02);
+        }
+
+        section.about h3 {
+            font-size: 2rem;
+            color: #388E3C;
+            margin-bottom: 20px;
+        }
+
+        section.about p {
+            font-size: 1.1rem;
+            color: #555;
+            line-height: 1.8;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Contact Information Section */
+        section.contact {
+            background-color: #fff;
+            padding: 50px;
+            margin-top: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        section.contact:hover {
+            transform: scale(1.02);
+        }
+
+        section.contact h3 {
+            font-size: 2rem;
+            color: #388E3C;
+            margin-bottom: 20px;
+        }
+
+        section.contact p {
+            font-size: 1.1rem;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        section.contact a {
+            color: #388E3C;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        section.contact a:hover {
+            text-decoration: underline;
+        }
+
+        /* Projects Section */
+        section.projects {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            padding: 50px;
+            margin-top: 30px;
+        }
+
+        .project {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .project:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .project h4 {
+            font-size: 1.5rem;
+            color: #388E3C;
+            margin-bottom: 15px;
+        }
+
+        .project a {
+            display: inline-block;
+            background-color: #388E3C;
+            color: white;
+            padding: 12px 25px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: background-color 0.3s ease;
+        }
+
+        .project a:hover {
+            background-color: #4CAF50;
+        }
+
+        /* Footer Section */
+        footer {
+            background-color: #333;
+            color: white;
+            text-align: center;
+            padding: 20px 0;
+            margin-top: 50px;
+        }
+
+        /* Media Queries for Responsiveness */
+        @media (max-width: 768px) {
+            section.projects {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .profile img {
+                width: 150px;
+                height: 150px;
+            }
+
+            header h1 {
+                font-size: 2.2rem;
+            }
+
+            header p {
+                font-size: 1rem;
+            }
+
+            section.about, section.contact {
+                padding: 40px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            section.projects {
+                grid-template-columns: 1fr;
+            }
+
+            .profile img {
+                width: 120px;
+                height: 120px;
+            }
+
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            section.about, section.contact {
+                padding: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Section -->
+    <header>
+        <h1>Mansoor Jamali</h1>
+        <p>Web Developer | Portfolio</p>
+    </header>
+
+    <!-- Profile Section -->
+    <div class="profile">
+        <img src="profile.jpg" alt="profile image">
+        <h2>Mansoor Jamali</h2>
+    </div>
+
+    <!-- About Me Section -->
+    <section class="about">
+        <h3>About Me</h3>
+        <p>
+            
+Hello! My name is **Mansoor Jamali**, and I’m a passionate **Web Developer** from **Nawabshah**.
+
+I have hands-on experience in **HTML, CSS, JavaScript, PHP**, and **Database Management**. I enjoy building modern, responsive, and user-friendly websites. My goal is to keep improving my skills and create innovative web solutions that make a real impact.
+
+I’m always eager to learn new technologies and take on challenging projects that help me grow as a developer.
+
+
+        </p>
+        <p>
+            Currently, I am studying at Quest University nawabshah  to further develop my skills in web development. I aim to contribute to
+            innovative projects and enhance the digital world through my coding.
+        </p>
+    </section>
+
+    <!-- Contact Information Section -->
+    <section class="contact">
+        <h3>Contact Information</h3>
+        <p>Email: <a href="mailto:mansoorwebdevelopment48@gmail.com">mansoorwebdevelopment48@gmail.com</a></p>
+        <p>Phone: 03708227655</p>
+    </section>
+
+    <!-- Projects Section -->
+    <section class="projects">
+        <div class="project">
+            <h4>Car Game</h4>
+            <a href="project1.html">View Project</a>
+        </div>
+        <div class="project">
+            <h4>Mouse Follower</h4>
+            <a href="project2.html">View Project</a>
+        </div>
+        <div class="project">
+            <h4>Stop Watch</h4>
+            <a href="project3.html">View Project</a>
+        </div>
+        <div class="project">
+            <h4>Typing Game</h4>
+            <a href="project4.html">View Project</a>
+        </div>
+        <div class="project">
+            <h4>Watch</h4>
+            <a href="project5.html">View Project</a>
+        </div>
+    </section>
+
+    <!-- Footer Section -->
+    <footer>
+        <p>&copy; 2025 Mansoor Jamali</p>
+    </footer>
+
+</body>
+</html>
